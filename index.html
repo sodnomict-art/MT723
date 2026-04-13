@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мэдээлэл зүйн интерактив сорил</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-btn { transition: all 0.2s; }
+        .option-btn:hover:not(:disabled) { transform: scale(1.02); }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Гол агуулах -->
+    <div id="app-container" class="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden fade-in relative">
+        
+        <!-- Эхлэл дэлгэц -->
+        <div id="start-screen" class="p-10 text-center">
+            <h1 class="text-3xl font-bold text-blue-700 mb-4">Мэдээлэл зүйн хичээлийн сорил</h1>
+            <p class="text-gray-600 mb-8">Асуултыг анхааралтай уншаад зөв хариуг сонгоно уу. Буруу хариулсан тохиолдолд тайлбар гарах болно.</p>
+            <button onclick="startQuiz()" class="bg-blue-600 text-white px-8 py-3 rounded-full font-semibold hover:bg-blue-700 transition shadow-lg text-lg">
+                Сорилыг эхлүүлэх
+            </button>
+        </div>
+
+        <!-- Асуултын дэлгэц -->
+        <div id="quiz-screen" class="hidden flex-col h-full">
+            <!-- Явцын мэдээлэл -->
+            <div class="bg-blue-50 px-6 py-4 border-b border-blue-100 flex justify-between items-center">
+                <span class="text-blue-800 font-bold" id="question-tracker">Асуулт 1 / 20</span>
+                <span class="text-gray-500 font-medium text-sm">Оноо: <span id="score-tracker" class="text-blue-600 font-bold">0</span></span>
+            </div>
+            
+            <div class="p-6 flex-grow">
+                <h2 id="question-text" class="text-xl font-medium text-gray-800 mb-6 leading-relaxed">Асуулт энд гарна...</h2>
+                
+                <!-- Сонголтууд -->
+                <div id="options-container" class="space-y-3">
+                    <!-- Сонголтууд JS-ээр нэмэгдэнэ -->
+                </div>
+
+                <!-- Тайлбар хэсэг (Хариулсны дараа гарч ирнэ) -->
+                <div id="feedback-container" class="hidden mt-6 p-4 rounded-lg border">
+                    <div class="flex items-start gap-3">
+                        <div id="feedback-icon" class="mt-0.5"></div>
+                        <div>
+                            <h3 id="feedback-title" class="font-bold text-lg mb-1">Үр дүн</h3>
+                            <p id="feedback-text" class="text-gray-700 text-sm"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Дараагийн асуулт товч -->
+            <div class="px-6 py-4 bg-gray-50 border-t flex justify-end">
+                <button id="next-btn" onclick="nextQuestion()" class="hidden bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700 transition">
+                    Дараагийн асуулт
+                </button>
+            </div>
+        </div>
+
+        <!-- Үр дүнгийн дэлгэц -->
+        <div id="result-screen" class="hidden p-10 text-center">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Сорил дууслаа!</h1>
+            <p class="text-gray-600 mb-6">Таны гаргасан амжилт:</p>
+            
+            <div class="w-32 h-32 mx-auto bg-blue-100 rounded-full flex items-center justify-center mb-6 shadow-inner">
+                <span id="final-score" class="text-4xl font-black text-blue-600">0</span>
+                <span class="text-blue-400 text-2xl font-bold ml-1">/20</span>
+            </div>
+            
+            <p id="result-message" class="text-lg font-medium mb-8 text-gray-700"></p>
+            
+            <button onclick="restartQuiz()" class="bg-gray-800 text-white px-8 py-3 rounded-full font-semibold hover:bg-gray-900 transition shadow-lg">
+                Дахин эхлэх
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Асуултуудын сан (Өгөгдсөн материалыг засварлан оруулсан)
+        const questions = [
+            {
+                question: "1. Сурагч 'Хиймэл оюун ухаан'-ы тухай бичлэг үзэв. Энэ нь сурагчийн хувьд мэдээллийн процессын ямар үйлдэл болох вэ?",
+                options: ["Мэдээллийг хүлээн авах", "Мэдээллийг боловсруулах", "Мэдээллийг хадгалах", "Мэдээллийг дамжуулах"],
+                correctAnswer: 0,
+                explanation: "Зөв хариу: Мэдээллийг хүлээн авах. Сурагч бичлэг үзэж, сонсож байгаа нь гадаад орчноос мэдээллийг өөртөө хүлээж авч буй үйл явц юм."
+            },
+            {
+                question: "2. 7а анги 15 эмэгтэй сурагчтай. Эмэгтэй сурагчдын тоог компьютерын ойлгох хэлээр (хоёртын тооллын системд) илэрхийлбэл хэд болох вэ?",
+                options: ["1101", "1111", "1110", "11100"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: 1111. Аравтын тооллын 15-ыг хоёртын тоололд шилжүүлэхэд 8+4+2+1 буюу 1111 болно."
+            },
+            {
+                question: "3. Код тайлах: Цагаан толгойн үсгүүдийг дэс дарааллаар нь дугаарлая (А=1, Б=2, В=3, Г=4... Т=21). '21-1-4-21-1-1' гэсэн код ямар үг болох вэ?",
+                options: ["Баавгай", "Бамбай", "Тагтаа", "Тарвага"],
+                correctAnswer: 2,
+                explanation: "Зөв хариу: Тагтаа. 21=Т, 1=А, 4=Г, 21=Т, 1=А, 1=А -> ТАГТАА гэсэн үг гарна."
+            },
+            {
+                question: "4. Үг хоорондын зай болон тэмдэгт бүр нь 1 байт гэж үзвэл 'Бат дэлгүүрээс дэвтэр, харандаа авав.' өгүүлбэр хэдэн бит болох вэ? (8 бит = 1 байт)",
+                options: ["33 бит", "37 бит", "264 бит", "296 бит"],
+                correctAnswer: 3,
+                explanation: "Зөв хариу: 296 бит. Өгүүлбэр нь цэг, таслал, зайг оруулаад нийт 37 тэмдэгттэй. 37 байт * 8 = 296 бит болно."
+            },
+            {
+                question: "5. Компьютерын санах ой нь аливаа мэдээллийг зөвхөн аль цифрүүдээр дүрсэлдэг вэ?",
+                options: ["1, 2, 3, 4, 5, 6, 7, 8, 9, 0", "0 болон 1", "0, 1, болон 2", "1 болон 2"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: 0 болон 1. Компьютер нь мэдээллийг зөвхөн хоёртын тооллын систем буюу 0 ба 1 гэсэн дохиогоор л ойлгож боловсруулдаг."
+            },
+            {
+                question: "6. Алфавитын нэг үсэг 1 байт (8 бит) зай эзэлдэг бол аль үгийг хадгалахад 48 бит шаардлагатай болох вэ?",
+                options: ["сандал", "48ВП", "санхүүч", "ширээ"],
+                correctAnswer: 0,
+                explanation: "Зөв хариу: сандал. 48 бит / 8 = 6 байт (6 тэмдэгт). 'сандал' гэдэг үг 6 үсэгтэй тул 48 бит зай эзэлнэ."
+            },
+            {
+                question: "7. Сурагч Бат 4GB (4096 MB) дататай байснаас 4093 MB-ийг хэрэглэсэн бол хэдэн MB дата үлдсэн бэ?",
+                options: ["3072 MB", "3 MB", "0 MB", "4089 MB"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: 3 MB. 4GB нь 4096MB-тай тэнцэх ба түүнээс 4093MB-ыг хасвал 3MB үлдэнэ."
+            },
+            {
+                question: "8. Зурагчны авсан зургууд нийт 4.5 Гб хэмжээ эзэлж байгаа бол доорх төхөөрөмжүүдийн алинд нь багтаж хуулагдах боломжгүй вэ?",
+                options: ["Хатуу диск (Hard Disk)", "Компакт диск (CD)", "Санах ойн карт (SD card)", "Дижитал олон үйлдэлт диск (DVD)"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: Компакт диск (CD). Энгийн CD нь дунджаар 700MB орчим хэмжээтэй байдаг тул 4.5GB (4500MB орчим) мэдээлэл багтахгүй."
+            },
+            {
+                question: "9. Компьютерт вирус орж хэвийн үйл ажиллагааг доголдуулах эрсдэлтэй үед ямар программ ашиглах шаардлагатай вэ?",
+                options: ["Баримт бичиг боловсруулах программ", "Зураг зурах программ", "Вирусний эсрэг программ (Antivirus)", "Хуудас бэлтгэх программ"],
+                correctAnswer: 2,
+                explanation: "Зөв хариу: Вирусний эсрэг программ. Компьютерийг хортой кодоос хамгаалах, илрүүлэх, устгах үүргийг Antivirus гүйцэтгэдэг."
+            },
+            {
+                question: "10. А4 хэмжээтэй баримт бичгийг 'хэвтээ' чиглэлээр хэвлэхийн тулд хуудасны тохиргоо (Orientation) хэсгээс юуг сонгох вэ?",
+                options: ["Portrait (Босоо)", "Landscape (Хэвтээ)", "Margins (Ирмэг)", "Size (Хэмжээ)"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: Landscape (Хэвтээ). Хуудсыг хэвтээ байрлалаар хэвлэх эсвэл харах бол Orientation -> Landscape тохиргоог хийнэ."
+            },
+            {
+                question: "11. Зураг засварлах программд хэд хэдэн дүрс, зурагтай зэрэг ажиллахад зөвхөн сонгосон зургийг бусдаас үл хамааран засварлах, зөөх боломжийг юу олгодог вэ?",
+                options: ["Давхарга (Layer)", "Өнгөний хувин (Fill)", "Баллуур (Eraser)", "Бийр (Brush)"],
+                correctAnswer: 0,
+                explanation: "Зөв хариу: Давхарга (Layer). Давхарга ашигласнаар зургийн хэсгүүдийг тус тусад нь удирдаж, бусад хэсгийг гэмтээхгүйгээр өөрчлөх боломжтой."
+            },
+            {
+                question: "12. Хэрэв давхаргуудыг (layers) дээрээс доош чиглэлд: 1. Сум, 2. Од, 3. Ромбо, 4. Дугуй гэж байрлуулсан бол зураг дээр аль дүрс нь хамгийн цаана (доор) харагдах вэ?",
+                options: ["Сум", "Од", "Ромбо", "Дугуй"],
+                correctAnswer: 3,
+                explanation: "Зөв хариу: Дугуй. Давхаргын цонхонд хамгийн доор байрласан давхарга нь зургийн хувьд хамгийн цаана (ард) нь харагддаг."
+            },
+            {
+                question: "13. Paint.net эсвэл Photoshop зэрэг программд хоёр өөр давхаргыг нэгтгэж нэг давхарга болгох үйлдэл аль нь вэ?",
+                options: ["Add new layer", "Merge layer down", "Delete layer", "Duplicate layer"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: Merge layer down. Энэ команд нь сонгогдсон давхаргыг доор нь байгаа давхаргатай нэгтгэж нэг зураг болгодог."
+            },
+            {
+                question: "14. Сурагч үлгэрийн үйл явдлыг бичвэр, зураг, бичлэг ашиглан дуу хоолой, хөдөлгөөн оруулан дүрслэхээр болжээ. Түүнд ямар технологи хэрэгтэй вэ?",
+                options: ["Танилцуулга боловсруулах технологи (PowerPoint гэх мэт)", "Баримт бичиг боловсруулах технологи (Word)", "Зөвхөн зурган мэдээлэл боловсруулах технологи", "Хүснэгтэн мэдээлэл боловсруулах технологи (Excel)"],
+                correctAnswer: 0,
+                explanation: "Зөв хариу: Танилцуулга боловсруулах технологи. PowerPoint зэрэг программ нь текст, зураг, видео, анимейшн зэргийг нэгтгэн мультимедиа бүтээл хийх боломжтой."
+            },
+            {
+                question: "15. PowerPoint программд шинээр слайд (хуудас) нэмэхийн тулд ямар командыг ашиглах вэ?",
+                options: ["[Home] -> [New Slide]", "[Insert] -> [Pictures]", "[Design] -> [Themes]", "[View] -> [Slide Master]"],
+                correctAnswer: 0,
+                explanation: "Зөв хариу: [Home] -> [New Slide]. Шинэ слайд нэмэх үндсэн команд нь Home цэсэнд байрладаг."
+            },
+            {
+                question: "16. Слайд хооронд шилжих хөдөлгөөн (Transition) оруулахдаа бүх слайдад ижил байхаар нэгэн зэрэг тохируулах командыг сонгоно уу.",
+                options: ["Transitions -> Apply to All", "View -> Apply to All", "Transitions -> Apply to Selected", "Animations -> Effect Options"],
+                correctAnswer: 0,
+                explanation: "Зөв хариу: Transitions -> Apply to All. Энэ командыг дарснаар сонгосон шилжилтийн эффект нь танилцуулгын бүх хуудсанд идэвхжинэ."
+            },
+            {
+                question: "17. Танилцуулга (PowerPoint) дээр видео оруулахын тулд ямар цэсийг ашигладаг вэ?",
+                options: ["[File] -> [Options]", "[Insert] -> [Video]", "[Home] -> [Media]", "[Animations] -> [Video]"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: [Insert] -> [Video]. Insert (Оруулах) цэсээр дамжуулан зураг, видео, дуу авиа зэргийг танилцуулгад оруулдаг."
+            },
+            {
+                question: "18. Файлыг өнгөтөөр (Color), гурван хувь (Copies) хэвлэхийн тулд хэвлэх тохиргоон дээр юу гэж зааж өгөх вэ?",
+                options: ["Copies: 1, Color: Grayscale", "Copies: 3, Color: Black and White", "Copies: 3, Color: Color", "Copies: 1, Color: Color"],
+                correctAnswer: 2,
+                explanation: "Зөв хариу: Copies: 3, Color: Color. Copies нь хувийн тоог, Color нь өнгөтөөр хэвлэхийг илэрхийлнэ."
+            },
+            {
+                question: "19. medle.mn зэрэг сайтаас сурах бичгийн PDF файлыг өөрийн компьютертээ хуулж авах үйлдлийг юу гэж нэрлэдэг вэ?",
+                options: ["Upload (Байршуулах)", "Download (Татах)", "Share (Хуваалцах)", "Delete (Устгах)"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: Download (Татах). Интернэтээс өөрийн төхөөрөмж рүү мэдээлэл хуулан авах үйлдлийг татах буюу Download гэнэ."
+            },
+            {
+                question: "20. Танд ирсэн цахим шууданг (И-мэйл) өөр хүн рүү дамжуулан илгээх үйлдлийг сонгоно уу.",
+                options: ["Archive", "Forward", "Move to", "Reply"],
+                correctAnswer: 1,
+                explanation: "Зөв хариу: Forward. Reply нь хариу бичих, харин Forward нь ирсэн захидлыг өөр хөндлөнгийн хүн рүү цааш нь дамжуулах үйлдэл юм."
+            }
+        ];
+
+        // Хувьсагчид
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        // DOM Элементүүд
+        const appContainer = document.getElementById('app-container');
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const questionTracker = document.getElementById('question-tracker');
+        const scoreTracker = document.getElementById('score-tracker');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackText = document.getElementById('feedback-text');
+
+        // Сорил эхлүүлэх
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            currentQuestionIndex = 0;
+            score = 0;
+            updateTracker();
+            loadQuestion();
+        }
+
+        // Асуулт ачааллах
+        function loadQuestion() {
+            isAnswered = false;
+            nextBtn.classList.add('hidden');
+            feedbackContainer.classList.add('hidden');
+            
+            const currentQuestion = questions[currentQuestionIndex];
+            questionText.innerText = currentQuestion.question;
+            updateTracker();
+
+            // Сонголтуудыг цэвэрлэж шинээр үүсгэх
+            optionsContainer.innerHTML = '';
+            
+            currentQuestion.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-4 rounded-lg border-2 border-gray-200 hover:border-blue-400 hover:bg-blue-50 font-medium text-gray-700 bg-white';
+                
+                // Сонголтын үсэг (А, Б, В, Г)
+                const letters = ['А', 'Б', 'В', 'Г'];
+                btn.innerHTML = `<span class="font-bold text-blue-600 mr-2">${letters[index]}.</span> ${option}`;
+                
+                btn.onclick = () => selectAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // Хариулт сонгох
+        function selectAnswer(selectedIndex, selectedBtn) {
+            if (isAnswered) return; // Аль хэдийн хариулсан бол дахин дарахыг хориглох
+            isAnswered = true;
+
+            const currentQuestion = questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentQuestion.correctAnswer;
+            const buttons = optionsContainer.children;
+
+            // Бүх товчийг идэвхгүй болгох
+            for(let i=0; i < buttons.length; i++) {
+                buttons[i].disabled = true;
+                buttons[i].classList.remove('hover:border-blue-400', 'hover:bg-blue-50', 'cursor-pointer');
+                buttons[i].classList.add('cursor-not-allowed', 'opacity-60');
+                
+                // Зөв хариуг ногооноор тодруулах
+                if(i === currentQuestion.correctAnswer) {
+                    buttons[i].classList.remove('border-gray-200', 'opacity-60');
+                    buttons[i].classList.add('border-green-500', 'bg-green-50', 'opacity-100');
+                }
+            }
+
+            // Хэрэв буруу хариулсан бол сонгосон товчийг улаанаар тодруулах
+            if (!isCorrect) {
+                selectedBtn.classList.remove('border-gray-200', 'opacity-60');
+                selectedBtn.classList.add('border-red-500', 'bg-red-50', 'opacity-100');
+                showFeedback(false, currentQuestion.explanation);
+            } else {
+                score++;
+                showFeedback(true, currentQuestion.explanation);
+            }
+
+            updateTracker();
+            
+            // Дараагийн асуулт эсвэл дуусгах товч
+            if (currentQuestionIndex < questions.length - 1) {
+                nextBtn.innerText = "Дараагийн асуулт";
+            } else {
+                nextBtn.innerText = "Үр дүн харах";
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        // Тайлбар харуулах
+        function showFeedback(isCorrect, text) {
+            feedbackContainer.classList.remove('hidden', 'bg-green-100', 'border-green-400', 'bg-red-100', 'border-red-400');
+            
+            if (isCorrect) {
+                feedbackContainer.classList.add('bg-green-50', 'border-green-200');
+                feedbackTitle.innerText = "Зөв байна!";
+                feedbackTitle.className = "font-bold text-lg mb-1 text-green-700";
+                feedbackIcon.innerHTML = `<svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+            } else {
+                feedbackContainer.classList.add('bg-red-50', 'border-red-200');
+                feedbackTitle.innerText = "Буруу байна!";
+                feedbackTitle.className = "font-bold text-lg mb-1 text-red-700";
+                feedbackIcon.innerHTML = `<svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+            }
+            
+            feedbackText.innerText = text;
+        }
+
+        // Дараагийн асуулт руу шилжих
+        function nextQuestion() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // Хяналтын мэдээллийг шинэчлэх
+        function updateTracker() {
+            questionTracker.innerText = `Асуулт ${currentQuestionIndex + 1} / ${questions.length}`;
+            scoreTracker.innerText = score;
+        }
+
+        // Үр дүнгийн дэлгэц
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            
+            const messageEl = document.getElementById('result-message');
+            const percent = (score / questions.length) * 100;
+            
+            if (percent >= 90) {
+                messageEl.innerText = "Онц сайн байна! Мэдээлэл зүйн мэдлэг маш сайн байна.";
+                messageEl.className = "text-lg font-medium mb-8 text-green-600";
+            } else if (percent >= 70) {
+                messageEl.innerText = "Сайн байна. Бага зэрэг давтахад л бүрэн эзэмших нь ээ.";
+                messageEl.className = "text-lg font-medium mb-8 text-blue-600";
+            } else if (percent >= 50) {
+                messageEl.innerText = "Дунд зэрэг. Алдсан асуултуудынхаа тайлбарыг дахин нэг хараарай.";
+                messageEl.className = "text-lg font-medium mb-8 text-yellow-600";
+            } else {
+                messageEl.innerText = "Хангалтгүй. Хичээлээ дахин сайн давтах хэрэгтэй шүү.";
+                messageEl.className = "text-lg font-medium mb-8 text-red-600";
+            }
+        }
+
+        // Дахин эхлэх
+        function restartQuiz() {
+            resultScreen.classList.add('hidden');
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
